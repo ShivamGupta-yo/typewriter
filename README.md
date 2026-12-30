@@ -27,7 +27,7 @@ Press **Done** (or Escape, or the phone's back button). The sheet rolls up off t
 
 - **Lamp:** switches the light on and off.
 - **Clock:** shows the time. Tap it for a 25-minute writing timer.
-- **Radio:** plays soft rain while you write (wide screens only).
+- **Radio:** tap once for Vividh Bharati, live from All India Radio. Tap again for soft rain, and once more to switch it off. The live stream needs an internet connection. If it can't be reached, the dial shows NO SIGNAL and offers a link to Akashvani's own player.
 - **Books:** open the list of all letters, with search, PDF download and delete.
 
 ## Saving
@@ -39,4 +39,4 @@ Every key is saved in the browser's local storage on that device. Chrome allows 
 - `index.html`: the whole page. The Special Elite font is built in, so the PDF looks the same on any device.
 - `FONT-LICENSE.txt`: licence for the Special Elite font (Apache License 2.0).
 
-The UI fonts come from Google Fonts, and the PDF maker (jsPDF 2.5.1, MIT licence) loads from cdnjs the first time a PDF is made, so those two need an internet connection.
+The UI fonts come from Google Fonts, and the PDF maker (jsPDF 2.5.1, MIT licence) loads from cdnjs the first time a PDF is made, so those two need an internet connection. Where a browser can't play the radio stream by itself, the page loads hls.js 1.5.20 (Apache License 2.0) from jsDelivr. The Vividh Bharati stream is the one All India Radio's own player at akashvani.gov.in uses.

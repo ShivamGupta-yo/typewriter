@@ -130,9 +130,14 @@ button{font:inherit;color:inherit}
 .lampOn{opacity:0;transition:opacity .25s ease-out}
 #desk.lit .lampOn{opacity:1}
 .radioOn{opacity:.35;transition:opacity .25s ease-out}
-#desk.rain .radioOn{opacity:1}
+#desk.rOn .radioOn{opacity:1}
 .needle{transition:transform .4s ease-out}
-#desk.rain .needle{transform:translateX(38px)}
+#desk.r-vb .needle{transform:translateX(30px)}
+#desk.r-rain .needle{transform:translateX(62px)}
+.rdTxt{transition:opacity .2s ease-out}
+#desk.r-wait .rdTxt{animation:rdBlink 1s ease-in-out infinite}
+@keyframes rdBlink{50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){#desk.r-wait .rdTxt{animation:none}}
 .steam path{opacity:0;animation:steam 3.4s ease-in-out infinite}
 .steam path:nth-child(2){animation-delay:1.1s}.steam path:nth-child(3){animation-delay:2.2s}
 @keyframes steam{0%{opacity:0;transform:translateY(8px)}35%{opacity:.75}100%{opacity:0;transform:translateY(-14px)}}
@@ -466,7 +471,7 @@ const snd={
   pull(){const a=audio();if(!a)return;const t=a.currentTime;burst(a,t,.35,1800,.6,.25,'lowpass');burst(a,t+.05,.25,3500,.8,.08)},
   paper(){const a=audio();if(!a)return;const t=a.currentTime;burst(a,t,.12,2400,.7,.18);burst(a,t+.14,.1,1600,.7,.14);burst(a,t+.3,.06,900,1,.2)}
 };
-function setSound(on){sound=on;store.set('typewriter.sound',on?'on':'off');document.querySelectorAll('.snd').forEach(b=>{b.setAttribute('aria-label',on?'Sound on':'Sound off');b.style.opacity=on?1:.6});document.querySelectorAll('.sw').forEach(p=>p.style.display=on?'':'none')}
+function setSound(on){sound=on;if(typeof radioSound==='function')radioSound(on);store.set('typewriter.sound',on?'on':'off');document.querySelectorAll('.snd').forEach(b=>{b.setAttribute('aria-label',on?'Sound on':'Sound off');b.style.opacity=on?1:.6});document.querySelectorAll('.sw').forEach(p=>p.style.display=on?'':'none')}
 
 /* ---------- keyboard art ---------- */
 const ROWS=[['1','2','3','4','5','6','7','8','9','0','-'],['q','w','e','r','t','y','u','i','o','p'],['a','s','d','f','g','h','j','k','l',';'],['z','x','c','v','b','n','m',',','.','/']];
@@ -665,15 +670,16 @@ radio:`<svg viewBox="0 0 170 124" aria-hidden="true"><defs>
 <path d="M10 120 V54 Q10 8 85 8 Q160 8 160 54 V120 Z" fill="url(#rdW)"/><path d="M18 114 V56 Q18 18 85 18 Q152 18 152 56 V114 Z" fill="none" stroke="#c48a5a" stroke-width="2" opacity=".6"/>
 <path d="M30 76 V56 Q30 28 85 28 Q140 28 140 56 V76 Z" fill="#3b2a1c"/>${Array.from({length:9},(_,i)=>`<line x1="${42+i*11}" y1="34" x2="${42+i*11}" y2="76" stroke="#7a5a3a" stroke-width="3"/>`).join('')}
 <rect x="36" y="84" width="98" height="14" rx="3" fill="#2a1a10"/><rect class="radioOn" x="38" y="86" width="94" height="10" rx="2" fill="url(#rdD)"/>
-<g font-size="6" fill="#5a3a20" font-family="Instrument Sans,sans-serif">${['55','70','90','110','140'].map((t,i)=>`<text x="${44+i*19}" y="94">${t}</text>`).join('')}</g>
-<line class="needle" x1="62" y1="85" x2="62" y2="97" stroke="#b8282a" stroke-width="1.5"/>
+<g font-size="6" fill="#5a3a20" font-family="Instrument Sans,sans-serif">${['88','92','96','100','104','108'].map((t,i)=>`<text x="${41+i*16}" y="94">${t}</text>`).join('')}</g>
+<line class="needle" x1="44" y1="85" x2="44" y2="97" stroke="#b8282a" stroke-width="1.5"/>
+<text class="rdTxt" x="85" y="113" text-anchor="middle" font-size="7.5" letter-spacing=".6" fill="#f1dcae" font-family="Instrument Sans,sans-serif">OFF</text>
 <circle cx="44" cy="110" r="7" fill="#2a1a10"/><circle cx="126" cy="110" r="7" fill="#2a1a10"/><circle cx="44" cy="110" r="2" fill="#c9a052"/><circle cx="126" cy="110" r="2" fill="#c9a052"/></svg>`
 };
 const PROPS={
   wide:{lamp:[128,96,200,260],plant:[1050,104,96,150],clock:[250,330,86,100],radio:[828,108,150,110],mug:[806,282,72,82],pool:[300,330,640,460]},
-  tall:{lamp:[70,84,170,220],plant:[676,96,78,120],clock:[64,350,74,86],mug:[652,318,62,70],pool:[230,430,560,460]}
+  tall:{lamp:[70,84,170,220],plant:[676,96,78,120],clock:[64,350,74,86],radio:[650,326,124,92],mug:[690,226,52,58],pool:[230,430,560,460]}
 };
-const PROP_LABEL={lamp:'Desk lamp. Tap to switch it on or off',plant:'Plant',clock:'Clock. Tap to start or stop a 25 minute writing timer',radio:'Radio. Tap to play or stop the sound of rain',mug:'Cup of coffee'};
+const PROP_LABEL={lamp:'Desk lamp. Tap to switch it on or off',plant:'Plant',clock:'Clock. Tap to start or stop a 25 minute writing timer',radio:'Radio. Tap to change: Vividh Bharati live, rain, off',mug:'Cup of coffee'};
 function propsHTML(){
   const P=PROPS[lay];let h=`<div class="pool" style="left:${P.pool[0]-P.pool[2]/2}px;top:${P.pool[1]-P.pool[3]/2}px;width:${P.pool[2]}px;height:${P.pool[3]}px"></div>`;
   for(const k of ['lamp','plant','clock','radio','mug']){const v=P[k];if(!v)continue;const [x,y,w,ht]=v;
@@ -701,25 +707,58 @@ function toggleTimer(){
   else{timerEnd=Date.now()+TIMER;store.set('typewriter.timer',String(timerEnd));snd.click();toast('25 minute writing timer started. Tap the clock again to stop it.')}
   tickClock();
 }
-/* radio: soft rain */
-let rain=null;
-function toggleRain(){
-  const a=audio();
-  if(rain){try{rain.g.gain.setTargetAtTime(0,ac.currentTime,.15);const r=rain;setTimeout(()=>{try{r.src.stop()}catch(e){}clearInterval(r.drops)},600)}catch(e){}rain=null;$('desk').classList.remove('rain');return}
-  if(!a){toast('Turn the sound on to hear the radio');return}
+/* radio: Vividh Bharati live, then rain, then off */
+// Stream addresses as All India Radio's own player (akashvani.gov.in/radio/live.php) lists them, plus an older AIR CDN address as a fallback.
+const VB_SRC=['https://radio.wavespb.com/live/146ed6ec6dea5a24/146ed6ec6dea5a24.m3u8','https://air.pc.cdn.bitgravity.com/air/live/pbaudio001/playlist.m3u8'];
+const AIR_PAGE='https://akashvani.gov.in/radio/live.php';
+let rain=null,station='off',live=null,hlsP=null,tuneId=0,radioLabel='OFF';
+function radioUI(label,cls){const d=$('desk');d.classList.remove('r-vb','r-rain','r-wait','rOn');if(cls)cls.split(' ').forEach(c=>d.classList.add(c));
+  radioLabel=label;document.querySelectorAll('.rdTxt').forEach(t=>t.textContent=label)}
+function staticBurst(){const a=audio();if(!a||reduce.matches)return;const t=a.currentTime;for(let i=0;i<4;i++)burst(a,t+i*.07,.08,1200+Math.random()*3500,.6,.05)}
+function startRain(){const a=audio();if(!a)return false;
   const len=a.sampleRate*3,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);let last=0;
   for(let i=0;i<len;i++){const w=Math.random()*2-1;last=(last+.04*w)/1.04;d[i]=last*3.2}
   const src=a.createBufferSource();src.buffer=buf;src.loop=true;
   const lp=a.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=180;
   const g=a.createGain();g.gain.value=0;src.connect(hp).connect(lp).connect(g).connect(a.destination);src.start();g.gain.setTargetAtTime(.5,a.currentTime,.4);
   const drops=setInterval(()=>{if(!rain||!sound)return;const t=a.currentTime;if(Math.random()<.6)burst(a,t+Math.random()*.1,.015,2500+Math.random()*3000,3,.02+Math.random()*.03)},90);
-  rain={src,g,drops};$('desk').classList.add('rain');
+  rain={src,g,drops};return true}
+function stopRain(){if(!rain)return;try{rain.g.gain.setTargetAtTime(0,ac.currentTime,.15);const r=rain;setTimeout(()=>{try{r.src.stop()}catch(e){}clearInterval(r.drops)},600)}catch(e){}rain=null}
+function loadHls(){if(window.Hls)return Promise.resolve(window.Hls);if(hlsP)return hlsP;
+  hlsP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.light.min.js';sc.onload=()=>window.Hls?res(window.Hls):rej();sc.onerror=()=>{hlsP=null;rej()};document.head.appendChild(sc)});return hlsP}
+function stopLive(){if(!live)return;const L=live;live=null;try{if(L.hls)L.hls.destroy()}catch(e){}try{L.el.pause();L.el.removeAttribute('src');L.el.load()}catch(e){}}
+function tryLive(url,id){return new Promise(async res=>{
+  const el=new Audio();el.preload='none';el.volume=.85;let hls=null,done=false;
+  const fin=ok=>{if(done)return;done=true;clearTimeout(tm);if(!ok){try{hls&&hls.destroy()}catch(e){}try{el.pause();el.removeAttribute('src');el.load()}catch(e){}}res(ok?{el,hls}:null)};
+  const tm=setTimeout(()=>fin(false),15000);
+  el.addEventListener('playing',()=>fin(true));el.addEventListener('error',()=>fin(false));
+  try{
+    if(el.canPlayType('application/vnd.apple.mpegurl')){el.src=url;await el.play()}
+    else{const H=await loadHls();if(id!==tuneId)return fin(false);if(!H.isSupported())return fin(false);
+      hls=new H({lowLatencyMode:false});hls.on(H.Events.ERROR,(e,d)=>{if(d&&d.fatal)fin(false)});
+      hls.loadSource(url);hls.attachMedia(el);hls.on(H.Events.MANIFEST_PARSED,()=>{el.play().catch(()=>fin(false))})}
+  }catch(e){fin(false)}})}
+async function startLive(){const id=++tuneId;radioUI('TUNING','r-vb r-wait rOn');
+  for(const url of VB_SRC){const L=await tryLive(url,id);if(id!==tuneId){if(L){try{L.hls&&L.hls.destroy()}catch(e){}L.el.pause()}return}
+    if(L){live=L;if(!sound)L.el.muted=true;radioUI('VIVIDH BHARATI','r-vb rOn');toast('Vividh Bharati, live from All India Radio. Tap the radio again for rain.');
+      const lost=()=>{if(live!==L)return;stopLive();radioUI('NO SIGNAL','r-vb')};
+      L.el.addEventListener('error',lost);if(L.hls)L.hls.on(window.Hls.Events.ERROR,(e,d)=>{if(d&&d.fatal)lost()});
+      L.el.addEventListener('pause',()=>{if(live===L){stopLive();station='off';radioUI('OFF','')}});return}}
+  if(id!==tuneId)return;radioUI('NO SIGNAL','r-vb');
+  toast('Vividh Bharati could not be reached just now.','Open Akashvani',()=>window.open(AIR_PAGE,'_blank','noopener'))}
+function tuneRadio(){
+  if(!sound&&station==='off'){toast('Turn the sound on to hear the radio');return}
+  staticBurst();
+  if(station==='off'){station='vb';startLive()}
+  else if(station==='vb'){tuneId++;stopLive();station='rain';if(startRain()){radioUI('RAIN','r-rain rOn');toast('Rain. Tap the radio again to switch it off.')}else{station='off';radioUI('OFF','')}}
+  else{stopRain();station='off';radioUI('OFF','')}
 }
+function radioSound(on){if(live)live.el.muted=!on}
 function propAct(k,el){
   audio();
   if(k==='lamp')setLamp(!lampOn,true);
   else if(k==='clock')toggleTimer();
-  else if(k==='radio')toggleRain();
+  else if(k==='radio')tuneRadio();
   else if(k==='mug'){el.classList.remove('puff');void el.offsetWidth;el.classList.add('puff');snd.clink()}
   else if(k==='plant'){el.classList.remove('sway');void el.offsetWidth;el.classList.add('sway');snd.rustle()}
   else if(k==='books')openDrawer();
@@ -765,6 +804,7 @@ function buildScene(){
   envNodes.clear();tickClock();
   $('pile').addEventListener('click',openDrawer);
   $('pile').addEventListener('keydown',e=>{if(e.key==='Enter')openDrawer()});
+  document.querySelectorAll('.rdTxt').forEach(t=>t.textContent=radioLabel);
 }
 function fitScene(){
   const fit=$('fit'),W=innerWidth,H=innerHeight,top=$('dh').getBoundingClientRect().bottom;
@@ -802,7 +842,7 @@ function deskList(hide){
   for(let i=0;i<c;i++)ph+=`<div class="pile-e" style="width:${w}px;height:${h}px;transform:translateZ(${1+i*2.6}px) rotateZ(${((hash(i*31+7)-.5)*9).toFixed(1)}deg)"><div class="ea" style="font-size:${w*.1}px">${envArt(false)}</div></div>`;
   if(c)ph+=`<span class="ptag" style="left:${w*.2}px;top:${h*.72}px;font-size:${Math.max(11,w*.12)}px;transform:translateZ(${2+c*2.6}px)">+${rest.length} more</span>`;
   p.innerHTML=ph;p.style.display=c?'':'none';
-  $('hint').textContent=all.length?'Tap the typewriter to write, or an envelope to open it. The lamp, clock'+(PROPS[lay].radio?', radio':'')+' and books work too.':'Tap the typewriter to write your first letter.';
+  $('hint').textContent=all.length?'Tap the typewriter to write, or an envelope to open it. The lamp, clock, radio and books work too.':'Tap the typewriter to write your first letter.';
   if($('drawer').classList.contains('open'))list();
 }
 function resizeDesk(){const before=lay;buildScene();if(lay!==before)deskList();fitScene();place(false)}
