@@ -222,6 +222,16 @@ body:not(.w) #paper{opacity:0}
 .ln i{display:inline-block;width:var(--cw);text-align:center;font-style:normal;opacity:var(--o,1);transform:translateY(var(--y,0)) rotate(var(--r,0))}
 .ln i.h{text-shadow:.35px .2px 0 rgba(33,29,25,.6)}
 .ln i.n{animation:ink .12s ease-out}
+.ln i{transform:translateY(var(--y,0)) rotate(var(--r,0)) skewX(var(--k,0deg))}
+.ln i.b{text-shadow:.8px .15px 0 rgba(33,29,25,.9)}
+.ln i.it{--k:-13deg}
+.ln i.u{background:linear-gradient(var(--ink),var(--ink)) 0 calc(100% - 4px)/100% 1.4px no-repeat}
+.fmt{display:inline-flex;gap:3px}
+.fmt .tb{width:38px;min-width:38px;padding:0;font:15px var(--type)}
+.fmt .tb[aria-pressed=true]{background:var(--cream);color:#2a1a10;border-color:var(--cream)}
+@media(max-width:420px){.fmt .tb{width:32px;min-width:32px}}
+.eh .tip{flex:1 1 100%;font-size:13px;color:#7a6650;order:9}
+@media(hover:none) and (pointer:coarse){.eh .tip{display:none}}
 @keyframes ink{from{opacity:0;transform:translateY(-2px)}}
 #carF{z-index:3;top:0;height:200px;pointer-events:none}
 .platen{position:absolute;left:30px;top:124px;width:640px;height:44px;border-radius:12px;
@@ -325,6 +335,7 @@ body:not(.w) #paper{opacity:0}
     <button class="tb p" id="bDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9 6 9-6M4 5h16v14H4z"/></svg>Done</button>
     <span id="wtitle"></span>
     <span id="status" aria-live="polite"></span>
+    <span class="fmt" role="group" aria-label="Text style"><button class="tb" id="fB" data-f="1" aria-pressed="false" title="Bold (Ctrl+B)"><b>B</b></button><button class="tb" id="fI" data-f="2" aria-pressed="false" title="Italic (Ctrl+I)"><i style="display:inline-block;transform:skewX(-13deg)">I</i></button><button class="tb" id="fU" data-f="4" aria-pressed="false" title="Underline (Ctrl+U)"><u>U</u></button></span>
     <button class="tb" id="bRead" aria-label="Read and edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span class="l">Read &amp; edit</span></button>
     <button class="tb snd" aria-label="Sound"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10H4z"/><path class="sw" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
   </div></div>
@@ -381,7 +392,7 @@ body:not(.w) #paper{opacity:0}
 <div id="ed" aria-hidden="true">
   <div class="sheet" role="dialog" aria-label="Read and edit this letter">
     <div class="eh"><span class="wc" id="wc"></span>
-      <button class="btn" id="bCopy">Copy</button><button class="btn" id="bPdf">PDF</button><button class="btn" id="bTxt">.txt</button><button class="btn p" id="bEdDone">Back to typewriter</button></div>
+      <button class="btn" id="bCopy">Copy</button><button class="btn" id="bPdf">PDF</button><button class="btn" id="bTxt">.txt</button><button class="btn p" id="bEdDone">Back to typewriter</button><span class="tip">To style words you already typed, select them here and press Ctrl+B, Ctrl+I or Ctrl+U. The styles show on the sheet and in the PDF.</span></div>
     <textarea id="et" spellcheck="true" aria-label="Letter text"></textarea>
   </div>
 </div>
@@ -405,6 +416,9 @@ let notes=[];
 try{notes=JSON.parse(store.get(KEY)||'[]')}catch(e){notes=[]}
 if(!Array.isArray(notes))notes=[];
 notes=notes.filter(n=>n&&typeof n.id==='string'&&typeof n.text==='string'&&n.text.trim());
+function fm(n){let f=typeof n.fmt==='string'&&/^[0-7]*$/.test(n.fmt)?n.fmt:'';if(f.length<n.text.length)f+='0'.repeat(n.text.length-f.length);else if(f.length>n.text.length)f=f.slice(0,n.text.length);return f}
+const keepFmt=(n,f)=>{if(/[1-7]/.test(f))n.fmt=f;else delete n.fmt};
+notes.forEach(n=>keepFmt(n,fm(n)));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const today=()=>new Date().toLocaleDateString(undefined,{day:'numeric',month:'long',year:'numeric'});
 if(!notes.length&&store.get(KEY)===null){const t=Date.now();notes.push({id:uid(),created:t,updated:t,text:today()+'\n\nThis first letter is a sample. Open it to keep typing, or tap the typewriter for a fresh sheet. Every key you press is saved.\n'})}
@@ -488,18 +502,20 @@ function layout(s){
 }
 function hash(n){n=(n^61)^(n>>>16);n=n+(n<<3);n=n^(n>>>4);n=Math.imul(n,0x27d4eb2d);n=n^(n>>>15);return (n>>>0)/4294967295}
 const esc=c=>c==='&'?'&amp;':c==='<'?'&lt;':c==='>'?'&gt;':c;
-function lineHTML(ln){let h='';const s=ln.s.slice(0,COLS);
-  for(let i=0;i<s.length;i++){const c=s[i],n=ln.o+i;if(c===' '||c==='\t'){h+='<i> </i>';continue}
+const FC=v=>(v&1?' b':'')+(v&2?' it':'')+(v&4?' u':'');
+function lineHTML(ln,f=''){let h='';const s=ln.s.slice(0,COLS);
+  for(let i=0;i<s.length;i++){const c=s[i],n=ln.o+i,v=+(f[n]||0);if(c===' '||c==='\t'){h+=v&4?'<i class="u"> </i>':'<i> </i>';continue}
     const a=hash(n+1),b=hash(n*7+3),d=hash(n*13+5);
-    h+=`<i${d>.86?' class="h"':''} style="--o:${(.74+a*.26).toFixed(2)};--y:${((b-.5)*1.3).toFixed(2)}px;--r:${((d-.5)*2.4).toFixed(2)}deg">${esc(c)}</i>`}
+    const cl=((d>.86?' h':'')+FC(v)).trim();
+    h+=`<i${cl?` class="${cl}"`:''} style="--o:${(v&1?.94+a*.06:.74+a*.26).toFixed(2)};--y:${((b-.5)*1.3).toFixed(2)}px;--r:${((d-.5)*2.4).toFixed(2)}deg">${esc(c)}</i>`}
   return h}
 let lineEls=[],lineKeys=[],lastLine=0,lastCol=0,view=0;
 function setCar(col,ret){['carP','carF'].forEach(id=>{const e=$(id);e.classList.toggle('ret',!!ret);e.style.transform=`translateX(${SX-(PAPER_X+MARGIN+col*CW+CW/2)}px)`})}
 function render(o={}){
-  const ls=layout(text),box=$('lines');
-  for(let i=0;i<ls.length;i++){const k=ls[i].o+'|'+ls[i].s;
+  const ls=layout(text),box=$('lines'),F=cur?fm(cur):'';
+  for(let i=0;i<ls.length;i++){const k=ls[i].o+'|'+ls[i].s+'|'+F.substr(ls[i].o,ls[i].s.length);
     if(!lineEls[i]){const d=document.createElement('div');d.className='ln';box.appendChild(d);lineEls[i]=d;lineKeys[i]=null}
-    if(lineKeys[i]!==k){lineEls[i].innerHTML=lineHTML(ls[i]);lineKeys[i]=k}}
+    if(lineKeys[i]!==k){lineEls[i].innerHTML=lineHTML(ls[i],F);lineKeys[i]=k}}
   while(lineEls.length>ls.length){lineEls.pop().remove();lineKeys.pop()}
   const L=ls.length-1,col=Math.min(ls[L].s.length,COLS);
   if(o.animate&&col>0){const last=lineEls[L].lastElementChild;if(last&&last.textContent.trim()){last.classList.remove('n');void last.offsetWidth;last.classList.add('n')}}
@@ -533,6 +549,8 @@ function apply(nv,how='type'){
   let p=0;const ml=Math.min(old.length,nv.length);while(p<ml&&old[p]===nv[p])p++;
   let s=0;while(s<ml-p&&old[old.length-1-s]===nv[nv.length-1-s])s++;
   const ins=nv.slice(p,nv.length-s),rem=old.length-s-p;
+  const of=fm(cur),code=how==='type'?String(sty):(p>0&&old[p-1]!=='\n'?of[p-1]:'0');
+  keepFmt(cur,of.slice(0,p)+code.repeat(ins.length)+of.slice(old.length-s));
   text=nv;cur.text=nv;cur.updated=Date.now();
   if(!notes.includes(cur)&&nv.trim())notes.push(cur);
   scheduleSave();
@@ -544,6 +562,17 @@ function apply(nv,how='type'){
   if(ins.length>16){snd.ret();return}
   if(ins.length===1&&!qT)strike(ins);else{for(const c of ins)queue.push(()=>strike(c));pump()}
 }
+let sty=0;const FN={1:'Bold',2:'Italic',4:'Underline'};
+function showSty(){document.querySelectorAll('.fmt .tb').forEach(b=>b.setAttribute('aria-pressed',String(!!(sty&+b.dataset.f))))}
+function toggleSty(bit){sty^=bit;showSty();snd.click&&snd.click();toast(FN[bit]+(sty&bit?' on':' off'))}
+function fmtSel(bit){const a=et.selectionStart,b=et.selectionEnd;if(a===b){toast('Select some words first, then press the shortcut again');return}
+  const f=fm(cur).split(''),all=f.slice(a,b).every((v,i)=>text[a+i]==='\n'||+v&bit);
+  for(let i=a;i<b;i++)if(text[i]!=='\n')f[i]=String(all?+f[i]&~bit:+f[i]|bit);
+  keepFmt(cur,f.join(''));cur.updated=Date.now();scheduleSave();render();toast(FN[bit]+(all?' removed':' added'))}
+const FK={b:1,i:2,u:4};
+document.addEventListener('keydown',e=>{if(mode!=='write'||!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey)return;const bit=FK[e.key.toLowerCase()];if(!bit)return;
+  e.preventDefault();e.stopPropagation();if($('ed').classList.contains('open')){if(e.target===et)fmtSel(bit);return}toggleSty(bit);focusTA()},true);
+document.querySelectorAll('.fmt .tb').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',e=>{e.stopPropagation();audio();toggleSty(+b.dataset.f);focusTA()})});
 const ta=$('ta');let composing=false;
 ta.addEventListener('compositionstart',()=>composing=true);
 ta.addEventListener('compositionend',()=>{composing=false;apply(ta.value)});
@@ -813,7 +842,7 @@ let busy=false;
 async function openNote(n,envEl){
   if(busy||mode==='write')return;busy=true;audio();
   if(envEl&&!reduce.matches){envEl.classList.add('lift');snd.paper();await sleep(220)}
-  cur=n;text=n.text;view=0;lineEls.forEach(e=>e.remove());lineEls=[];lineKeys=[];lastLine=layout(text).length-1;
+  cur=n;text=n.text;view=0;sty=0;showSty();lineEls.forEach(e=>e.remove());lineEls=[];lineKeys=[];lastLine=layout(text).length-1;
   enterWrite();if(envEl)setTimeout(()=>envEl.classList.remove('lift'),600);
   busy=false;
 }
@@ -960,15 +989,19 @@ async function makePdf(n){
   doc.addFileToVFS('SpecialElite.ttf',SE64);doc.addFont('SpecialElite.ttf','SpecialElite','normal');doc.setFont('SpecialElite','normal');
   const cell=3.1,fs=14.4,lh=7.3,left=(210-COLS*cell)/2,top=30,per=Math.floor((272-top)/lh);
   const gs={};const g=o=>{const k=o.toFixed(2);return gs[k]||(gs[k]=new doc.GState({opacity:+k}))};
-  const ls=layout(n.text),pages=Math.max(1,Math.ceil(ls.length/per));
+  const ls=layout(n.text),pages=Math.max(1,Math.ceil(ls.length/per)),F=fm(n),SK=Math.tan(13*Math.PI/180);
   for(let pg=0;pg<pages;pg++){
     if(pg)doc.addPage();
     doc.setGState(g(1));doc.setFillColor(247,242,230);doc.rect(0,0,210,297,'F');
     doc.setFontSize(fs);doc.setTextColor(33,29,25);
     ls.slice(pg*per,pg*per+per).forEach((ln,k)=>{const y=top+k*lh,str=ln.s.slice(0,COLS);
-      for(let j=0;j<str.length;j++){const ch=str[j];if(ch===' '||ch==='\t')continue;const i=ln.o+j;
-        const a=hash(i+1),b=hash(i*7+3),d=hash(i*13+5);doc.setGState(g(.74+a*.26));
-        const w=doc.getTextWidth(ch);doc.text(ch,left+j*cell+(cell-w)/2,y+(b-.5)*.25,{angle:-(d-.5)*2.4})}});
+      for(let j=0;j<str.length;j++){const ch=str[j],i=ln.o+j,v=+(F[i]||0),a=hash(i+1),b=hash(i*7+3),d=hash(i*13+5);
+        if(v&4){doc.setGState(g(.85));doc.setDrawColor(33,29,25);doc.setLineWidth(.28);doc.line(left+j*cell,y+1.25,left+(j+1)*cell,y+1.25)}
+        if(ch===' '||ch==='\t')continue;
+        doc.setGState(g(v&1?.94+a*.06:.74+a*.26));
+        const w=doc.getTextWidth(ch),x=left+j*cell+(cell-w)/2,yy=y+(b-.5)*.25;
+        const put=dx=>v&2?doc.text(ch,x+dx,yy,{angle:new doc.Matrix(1,0,SK,1,-SK*(297-yy)*72/25.4,0)}):doc.text(ch,x+dx,yy,{angle:-(d-.5)*2.4});
+        put(0);if(v&1)put(.17)}});
     if(pages>1){doc.setGState(g(.7));doc.setFontSize(10);const t=(pg+1)+' / '+pages;doc.text(t,105-doc.getTextWidth(t)/2,286)}
   }
   doc.setProperties({title:titleOf(n)});
@@ -1000,7 +1033,7 @@ $('file').addEventListener('change',async()=>{
     if(/\.json$/i.test(f.name)||s.trim().startsWith('{')){
       const d=JSON.parse(s),arr=Array.isArray(d)?d:d.sheets;if(!Array.isArray(arr))throw 0;
       for(const x of arr){if(!x||typeof x.text!=='string'||!x.text.trim())continue;const id=typeof x.id==='string'?x.id:uid(),u=+x.updated||Date.now(),c=+x.created||u;
-        const have=notes.find(n=>n.id===id);if(have){if(u>have.updated){have.text=x.text;have.updated=u;upd++}}else{notes.push({id,created:c,updated:u,text:x.text});added++}}
+        const have=notes.find(n=>n.id===id);if(have){if(u>have.updated){have.text=x.text;have.fmt=x.fmt;keepFmt(have,fm(have));have.updated=u;upd++}}else{const nn={id,created:c,updated:u,text:x.text,fmt:x.fmt};keepFmt(nn,fm(nn));notes.push(nn);added++}}
     }else if(s.trim()){const t=Date.now();notes.push({id:uid(),created:t,updated:t,text:s.replace(/\r\n/g,'\n')});added++}
     persist();deskList();toast(added+' letter'+(added===1?'':'s')+' added'+(upd?', '+upd+' updated':''));
   }catch(e){toast('That file could not be read')}
